@@ -111,5 +111,23 @@ module Decidim::NavigationMaps
         expect { subject.call }.to change(Blueprint, :count).by(-1)
       end
     end
+
+    context "when the blueprint belongs to another organization" do
+      let!(:blueprint) { create(:blueprint) }
+      let(:id) { blueprint.id }
+      let(:blueprints) { [form] }
+
+      it "does not update it" do
+        expect { subject.call }.not_to(change { blueprint.reload.title })
+      end
+
+      context "and it is removed" do
+        let(:remove) { true }
+
+        it "does not destroy it" do
+          expect { subject.call }.not_to change(Blueprint, :count)
+        end
+      end
+    end
   end
 end

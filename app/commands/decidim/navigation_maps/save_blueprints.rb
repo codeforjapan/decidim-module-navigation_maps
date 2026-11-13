@@ -24,6 +24,8 @@ module Decidim
           next if form.invalid?
 
           initialize_blueprint(form)
+          next if other_organization_blueprint?
+
           if form.remove
             destroy_blueprint!(form)
           else
@@ -45,6 +47,10 @@ module Decidim
           blueprint.organization = @forms.current_organization
           blueprint.content_block = content_block
         end
+      end
+
+      def other_organization_blueprint?
+        @blueprint.persisted? && @blueprint.organization != @forms.current_organization
       end
 
       def update_blueprint!(form)

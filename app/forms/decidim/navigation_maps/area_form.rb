@@ -19,6 +19,8 @@ module Decidim
       translatable_attribute :title, String
       translatable_attribute :description, String
 
+      validate :link_is_safe
+
       def no_popup
         return link_type == "direct" unless super
 
@@ -31,6 +33,18 @@ module Decidim
         return "##{super}" unless super.match?(/^#/)
 
         super
+      end
+
+      private
+
+      # Only web links, relative paths and anchors such as "#map1" are allowed.
+      def link_is_safe
+        return if link.blank?
+
+        scheme = URI.parse(link.strip).scheme
+        errors.add(:link, :invalid) unless scheme.nil? || %w(http https).include?(scheme.downcase)
+      rescue URI::InvalidURIError
+        errors.add(:link, :invalid)
       end
     end
   end
