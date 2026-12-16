@@ -9,6 +9,7 @@ export default class NavigationMapEditor extends NavigationMapView {
       this.createControls();
       if (this.blueprint) {
         this.createAreas();
+        this.reserveAreaIds();
       }
     });
     this.tableObject = tableObject;
@@ -39,6 +40,17 @@ export default class NavigationMapEditor extends NavigationMapView {
       delete this.blueprint[event.layer._leaflet_id];
       this.removeAreaCallback(event.layer._leaflet_id, event.layer, this);
     });
+  };
+
+  // The new areas get their ids from the Leaflet counter, which starts again on
+  // every page load. Move it past the saved ids so that they don't collide.
+  reserveAreaIds() {
+    const ids = Object.keys(this.blueprint).map(Number).filter(Number.isInteger);
+    const maxId = Math.max(0, ...ids);
+    let id = L.stamp({});
+    while (id < maxId) {
+      id = L.stamp({});
+    }
   };
 
   editing() {
