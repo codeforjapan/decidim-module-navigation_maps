@@ -153,6 +153,38 @@ module Decidim::NavigationMaps
       end
     end
 
+    context "when saving an area of the second blueprint fails" do
+      let!(:first_blueprint) { create(:blueprint, organization:, content_block:) }
+      let!(:first_area) { create(:blueprint_area, blueprint: first_blueprint, area_id: "1", area: { x: 0.1, y: 0.2 }) }
+      let!(:second_blueprint) { create(:blueprint, organization:, content_block:) }
+      let(:failing_area) { BlueprintArea.new(area_id: "9", blueprint: second_blueprint) }
+      let(:id) { first_blueprint.id }
+      let(:other_form) do
+        double(
+          BlueprintForm,
+          blueprint: { "9" => { type: "Feature", geometry: { x: 0.3, y: 0.4 } } },
+          id: second_blueprint.id,
+          title:,
+          height:,
+          description: nil,
+          remove: false,
+          image: nil
+        )
+      end
+
+      before do
+        allow(BlueprintArea).to receive(:find_or_initialize_by).and_call_original
+        allow(BlueprintArea).to receive(:find_or_initialize_by).with(area_id: "9", blueprint: second_blueprint).and_return(failing_area)
+        allow(failing_area).to receive(:save!).and_raise(ActiveRecord::RecordInvalid.new(failing_area))
+      end
+
+      it "rolls back the first blueprint too" do
+        expect { subject.call }.to raise_error(ActiveRecord::RecordInvalid)
+        expect(first_area.reload.area).to eq("x" => 0.1, "y" => 0.2)
+        expect(first_blueprint.reload.height).not_to eq(height)
+      end
+    end
+
     context "when a new blueprint has areas" do
       let(:id) { nil }
       let(:blueprints) { [form] }
