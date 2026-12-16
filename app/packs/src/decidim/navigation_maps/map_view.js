@@ -1,4 +1,5 @@
 // Creates a map view
+import "leaflet";
 import "leaflet/dist/leaflet.css";
 import "@geoman-io/leaflet-geoman-free";
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
@@ -12,6 +13,7 @@ export default class NavigationMapView {
     this.blueprint = mapObject.dataset.blueprint
       ? JSON.parse(mapObject.dataset.blueprint)
       : {};
+    NavigationMapView.reserveAreaIds(this.blueprint);
     this.image = new Image();
     this.image.onload = () => {
       this.createMap();
@@ -25,6 +27,18 @@ export default class NavigationMapView {
     this.clickAreaCallback = () => {};
     this.setLayerPropertiesCallback = () => {};
   }
+
+  // Areas are keyed by the Leaflet id of their layer, and the Leaflet counter
+  // starts again on every page load. Move it past the saved ids before any
+  // layer is created, so that no other layer gets the id of a saved area.
+  static reserveAreaIds(blueprint) {
+    const ids = Object.keys(blueprint).filter((key) => (/^\d+$/).test(key)).map(Number).filter(Number.isSafeInteger);
+    const maxId = Math.max(0, ...ids);
+    let id = L.stamp({});
+    while (id < maxId) {
+      id = L.stamp({});
+    }
+  };
 
   createMap() {
     const bounds = [[0, 0], [this.image.height, this.image.width]];

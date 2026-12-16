@@ -24,6 +24,7 @@ export default class NavigationMapEditor extends NavigationMapView {
       drawMarker: false,
       drawCircleMarker: false,
       drawPolyline: false,
+      drawText: false,
       cutPolygon: false
     });
 

@@ -58,6 +58,36 @@ module Decidim::NavigationMaps::Admin
           expect(controller.params[:blueprints]["1"][:blueprint].to_unsafe_h).to eq("x" => 0.1, "y" => 0.2)
         end
       end
+
+      context "when an existing area is edited" do
+        let(:content_block) { create(:content_block, organization:, manifest_name: :navigation_map, scope_name: :homepage) }
+        let!(:blueprint) { create(:blueprint, organization:, content_block:) }
+        let!(:area) { create(:blueprint_area, blueprint:, area_id: "1", area: { "type" => "Polygon", "coordinates" => [[[0, 0], [0, 1], [1, 1], [0, 0]]] }) }
+        let(:geometry) { { "type" => "Polygon", "coordinates" => [[[2, 2], [2, 3], [3, 3], [2, 2]]] } }
+        let(:params) do
+          {
+            content_block_id: content_block.id,
+            blueprints: {
+              blueprint.id.to_s => {
+                id: blueprint.id.to_s,
+                title_en: "Map",
+                height: "500",
+                blueprint: { "1" => { "type" => "Feature", "geometry" => geometry } }.to_json
+              }
+            }
+          }
+        end
+
+        it "saves the new geometry and keeps the area settings" do
+          post(:create, params:)
+          expect(response).to have_http_status(:success)
+          area.reload
+          expect(area.area).to eq(geometry)
+          expect(area.area_type).to eq("Feature")
+          expect(area.link).to eq("#link")
+          expect(area.color).to eq("#f00")
+        end
+      end
       # context "when blueprint is incorrect" do
       #   let(:json) { "asdf" }
       #   it "returns erro" do

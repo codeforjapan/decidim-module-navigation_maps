@@ -20,18 +20,22 @@ module Decidim
       #
       # Returns nothing.
       def call
-        @blueprints.each do |form|
-          next if form.invalid?
+        transaction do
+          @blueprints.each do |form|
+            next if form.invalid?
 
-          initialize_blueprint(form)
-          next if other_organization_blueprint?
+            initialize_blueprint(form)
+            next if other_organization_blueprint?
 
-          if form.remove
-            destroy_blueprint!(form)
-          else
-            create_areas(form.blueprint) if form.blueprint
-            destroy_areas_except(form.blueprint.keys) if form.blueprint
-            update_blueprint!(form)
+            if form.remove
+              destroy_blueprint!(form)
+            else
+              update_blueprint!(form)
+              if form.blueprint
+                save_areas(form.blueprint)
+                destroy_areas_except(form.blueprint.keys)
+              end
+            end
           end
         end
 
@@ -73,11 +77,12 @@ module Decidim
         Decidim::ContentBlock.where(organization: @forms.current_organization, manifest_name: :navigation_map).find_by(id: @forms.content_block_id)
       end
 
-      def create_areas(blueprint)
+      def save_areas(blueprint)
         blueprint.each do |key, area|
           a = BlueprintArea.find_or_initialize_by(area_id: key, blueprint: @blueprint)
           a.area = area[:geometry]
           a.area_type = area[:type]
+          a.save!
         end
       end
     end
