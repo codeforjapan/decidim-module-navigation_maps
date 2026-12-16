@@ -134,6 +134,23 @@ module Decidim::NavigationMaps
         subject.call
         expect(blueprint.areas.reload.pluck(:area_id)).to contain_exactly("1", "2")
       end
+
+      context "when saving an area fails" do
+        let(:failing_area) { BlueprintArea.new(area_id: "2", blueprint:) }
+
+        before do
+          allow(BlueprintArea).to receive(:find_or_initialize_by).and_call_original
+          allow(BlueprintArea).to receive(:find_or_initialize_by).with(area_id: "2", blueprint:).and_return(failing_area)
+          allow(failing_area).to receive(:save!).and_raise(ActiveRecord::RecordInvalid.new(failing_area))
+        end
+
+        it "does not save anything" do
+          expect { subject.call }.to raise_error(ActiveRecord::RecordInvalid)
+          expect(area.reload.area).to eq("x" => 0.1, "y" => 0.2)
+          expect(blueprint.reload.height).not_to eq(height)
+          expect(blueprint.areas.reload.pluck(:area_id)).to contain_exactly("1", "3")
+        end
+      end
     end
 
     context "when a new blueprint has areas" do

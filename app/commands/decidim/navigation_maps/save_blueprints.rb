@@ -20,19 +20,21 @@ module Decidim
       #
       # Returns nothing.
       def call
-        @blueprints.each do |form|
-          next if form.invalid?
+        transaction do
+          @blueprints.each do |form|
+            next if form.invalid?
 
-          initialize_blueprint(form)
-          next if other_organization_blueprint?
+            initialize_blueprint(form)
+            next if other_organization_blueprint?
 
-          if form.remove
-            destroy_blueprint!(form)
-          else
-            update_blueprint!(form)
-            if form.blueprint
-              save_areas(form.blueprint)
-              destroy_areas_except(form.blueprint.keys)
+            if form.remove
+              destroy_blueprint!(form)
+            else
+              update_blueprint!(form)
+              if form.blueprint
+                save_areas(form.blueprint)
+                destroy_areas_except(form.blueprint.keys)
+              end
             end
           end
         end
